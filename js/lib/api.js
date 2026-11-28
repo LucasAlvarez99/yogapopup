@@ -296,9 +296,9 @@ export function saveProgressOnUnload(classId, seconds) {
 // ---------------------------------------------------------------- Edge Functions
 export const FUNCTION_TIMEOUT_MS = 30_000;
 
-export async function callFunction(name, body = {}, { timeoutMs = FUNCTION_TIMEOUT_MS } = {}) {
+export async function callFunction(name, body = {}, { timeoutMs = FUNCTION_TIMEOUT_MS, allowAnonymous = false } = {}) {
   const token = accessToken();
-  if (!token) throw new AppError('unauthenticated');
+  if (!token && !allowAnonymous) throw new AppError('unauthenticated');
   // Sin tope, una función colgada dejaba el botón en "cargando" para siempre.
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), timeoutMs);
@@ -306,7 +306,7 @@ export async function callFunction(name, body = {}, { timeoutMs = FUNCTION_TIMEO
   try {
     res = await fetch(`${cfg.FUNCTIONS_URL}/${name}`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}`, apikey: cfg.SUPABASE_ANON_KEY },
+      headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}), apikey: cfg.SUPABASE_ANON_KEY },
       body: JSON.stringify(body),
       signal: ctrl.signal,
     });
@@ -321,7 +321,8 @@ export async function callFunction(name, body = {}, { timeoutMs = FUNCTION_TIMEO
 }
 
 /** URL firmada de R2 (mp4 progresivo) + punto de reanudación. Falla con no_access / video_not_ready / class_not_found. */
-export const getPlayback = (classId) => callFunction('playback', { class_id: classId });
+// Sin sesión solo se concede para un video de acceso "público" (el servidor responde 401 si no lo es).
+export const getPlayback = (classId) => callFunction('playback', { class_id: classId }, { allowAnonymous: true });
 
 // ---------------------------------------------------------------- administración
 export async function adminListClasses() {

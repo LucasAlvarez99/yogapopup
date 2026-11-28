@@ -258,7 +258,7 @@ const exact = {
   'No encontramos clases con esos filtros': "We couldn't find classes with those filters",
   'Prueba con otra búsqueda o categoría.': 'Try another search or category.',
   'Continuar viendo': 'Continue watching', 'Más clases': 'More classes', 'Vista': 'Watched',
-  'Contenido restringido': 'Restricted content', 'Ver otras clases': 'See other classes',
+  'Contenido restringido': 'Restricted content', 'Pública (se ve sin cuenta)': 'Public (no account needed)', 'Ver otras clases': 'See other classes',
   'Reintentar': 'Try again', 'Empezar de cero': 'Start over', 'Ver de nuevo': 'Watch again',
   // Cursos (serie de videos)
   'Curso': 'Course', 'Ver curso': 'View course', 'Videos del curso': 'Course videos', 'Todavía no hay videos.': 'There are no videos yet.',

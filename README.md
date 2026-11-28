@@ -891,6 +891,19 @@ por el carrito como una clase normal (30 días de acceso). Lo que ya existía no
   `js/lib/api.js` (`adminCreateCourse`, `listCourseLessons`, `canAccessClass`).
 - Pruebas: `supabase/tests/courses.test.sql`, `supabase/functions/_tests/handlers.test.ts` (course_id) y los E2E "Cursos".
 
+### Video público (se ve sin cuenta)
+
+Para un video que tiene que ver **todo el mundo**, con o sin cuenta (p. ej. el de bienvenida), el campo **Acceso** de la clase tiene una tercera opción: **Pública (se ve sin cuenta)**.
+Las otras dos no cambian: **Gratis** sigue pidiendo iniciar sesión y **Contenido restringido** sigue siendo por suscripción o compra.
+
+- **Cómo se usa:** en el panel, editar la clase → Acceso → *Pública (se ve sin cuenta)*. Tiene que estar publicada y con el video listo.
+- **Reglas:** quien no inició sesión ve el reproductor directo (sin cartel de "Inicia sesión"); no se guarda progreso (no hay cuenta); con cuenta se ve igual y sí guarda el progreso.
+  Una clase pública no se vende ni lleva nivel. Los videos de un curso público heredan el acceso del curso.
+- **Seguridad:** el video sigue sin ser una URL fija: `playback` firma un enlace con vencimiento, y sin sesión solo lo hace para clases públicas (para el resto responde 401, como antes);
+  los pedidos sin sesión se limitan por IP.
+- **Migración:** `20261022120000_public_access_level` (`npm run sb:db-push`) y re-desplegar `playback` (`npm run sb:deploy`), **antes de publicar la web**.
+- Pruebas: `supabase/tests/public_access.test.sql`, `supabase/functions/_tests/handlers.test.ts` (playback público) y el E2E "clase pública".
+
 ### Fase 31 · Notificaciones — aviso de clase en vivo el mismo día
 
 - [x] Edge Function `live-reminders` + funciones SQL `live_reminders_claim/release` (cada reserva se avisa una sola vez; los fallos se

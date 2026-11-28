@@ -17,7 +17,7 @@ import * as session from '../lib/session.js';
  * por nuestro backend. `admin-create-upload` solo prepara la URL firmada.
  */
 let modalEl, bsModal, bodyEl, titleEl;
-const ACCESS_LABELS = { free: 'Gratis', restricted: 'Contenido restringido' };
+const ACCESS_LABELS = { free: 'Gratis', restricted: 'Contenido restringido', public: 'Pública (se ve sin cuenta)' };
 
 function build() {
   titleEl = el('h2', { class: 'modal-title', id: 'classFormTitle' });

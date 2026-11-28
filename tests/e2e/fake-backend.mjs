@@ -635,6 +635,7 @@ export async function startBackend({ siteRoot, ports = { site: 4173, api: 4174, 
     const parent = c.course_id ? db.classes.find((x) => x.id === c.course_id) : null;
     if (c.course_id && !parent?.is_published) return false;
     const target = parent ?? c;
+    if (target.access_level === 'public') return true; // se ve con o sin cuenta
     const tierOk = (parent || c.kind === 'course') && (db.subTier?.[user.id] ?? 0) >= (target.min_tier ?? 1);
     return target.access_level === 'free' || db.entitlements.has(`${user.id}|${target.id}`) || Boolean(tierOk);
   }
@@ -642,9 +643,14 @@ export async function startBackend({ siteRoot, ports = { site: 4173, api: 4174, 
   // ------------------------------------------------------------------ Edge Function: contrato de `playback`
   async function playback(req, res) {
     const fail = (status, code, message) => send(res, status, { error: { code, message } });
-    const user = bearerUser(req);
+    const hasAuth = Boolean(req.headers.authorization);
+    const user = hasAuth ? bearerUser(req) : { id: null, role: 'anon' }; // sin Authorization: solo videos públicos
     if (!user) return fail(401, 'unauthenticated', 'Invalid or expired session');
     const { class_id: classId } = await readBody(req);
+    if (!hasAuth) {
+      const pub = db.classes.find((x) => x.id === classId);
+      if (!pub || pub.access_level !== 'public' || !pub.is_published || pub.video_status !== 'ready') return fail(401, 'unauthenticated', 'Missing or invalid Authorization header');
+    }
     db.log.playbackCalls.push({ at: Date.now(), classId, userId: user.id });
     const force = db.behavior.playbackForce;
     if (force) return fail(force.status, force.code, force.code);
@@ -816,6 +822,7 @@ export async function startBackend({ siteRoot, ports = { site: 4173, api: 4174, 
         });
         return send(res, 200, { course, lessons });
       }
+      if (url.pathname === '/__test/class') { const b = await readBody(req); const row = db.classes.find((x) => x.id === b.id); if (row) Object.assign(row, b.patch); return send(res, 200, { ok: !!row }); }
       if (url.pathname === '/__test/subscribe') { const b = await readBody(req); const id = [...db.users.values()].find((u) => u.email === b.email)?.id; db.subTier = { ...db.subTier, [id]: b.tier }; return send(res, 200, { ok: true }); }
       if (url.pathname === '/__test/entitle') { const b = await readBody(req); db.entitlements.add(`${[...db.users.values()].find((u) => u.email === b.email)?.id}|${b.classId}`); return send(res, 200, { ok: true }); }
       if (url.pathname === '/__test/product') { const b = await readBody(req); const row = db.products.find((x) => x.id === b.id); if (row) Object.assign(row, b.patch); return send(res, 200, { ok: !!row }); }
@@ -936,6 +943,7 @@ export async function startBackend({ siteRoot, ports = { site: 4173, api: 4174, 
     account: (email, data) => control('account', { email, ...data }),
     entitle: (email, classId) => control('entitle', { email, classId }),
     addCourse: (b = {}) => control('course', b),
+    patchClass: (id, patch) => control('class', { id, patch }),
     subscribe: (email, tier) => control('subscribe', { email, tier }),
     promote: (email, role) => control('promote', { email, role }),
     makeTeacher: (email, extra = {}) => control('teacher', { email, ...extra }),

@@ -27,10 +27,10 @@ grant select on t.h to public;
 -- =============================================================================
 -- A. can_access_class(): la matriz real
 -- =============================================================================
--- A1. Sin sesión (anon) no puede ni ejecutarla.
+-- A1. Sin sesión (anon) puede consultarla (para las clases "públicas"), pero una clase gratis o restringida da false.
 do $$ begin
   set local role anon;
-  perform t.raises($q$ select public.can_access_class(t.cid('h-free')) $q$, '42501');
+  assert not public.can_access_class(t.cid('h-free')), 'sin sesión no se ve ni la gratis (solo las públicas)';
   reset role;
 end $$;
 

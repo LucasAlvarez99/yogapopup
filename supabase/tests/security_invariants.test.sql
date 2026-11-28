@@ -65,12 +65,13 @@ do $$ declare bad text; begin
   assert bad is null, format('funciones de trigger ejecutables por anon/authenticated: %s', bad);
 end $$;
 
--- 8. Lo único que anon puede EJECUTAR es una lista corta y revisada (la agenda pública y un validador sin efectos).
+-- 8. Lo único que anon puede EJECUTAR es una lista corta y revisada (la agenda pública, un validador sin efectos y can_access_class,
+--    que sin sesión solo devuelve true para las clases de acceso "public", p. ej. la de bienvenida).
 do $$ declare bad text; begin
   select string_agg(p.proname, ', ') into bad
   from pg_proc p join pg_namespace n on n.oid = p.pronamespace
   where n.nspname = 'public' and p.prokind = 'f' and has_function_privilege('anon', p.oid, 'execute')
-    and p.proname not in ('live_agenda', 'teacher_specialties_ok');
+    and p.proname not in ('live_agenda', 'teacher_specialties_ok', 'can_access_class');
   assert bad is null, format('funciones nuevas ejecutables sin sesión (revisar a mano y, si es intencional, agregarlas a esta lista): %s', bad);
 end $$;
 

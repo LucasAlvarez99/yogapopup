@@ -190,9 +190,16 @@ export class FakeAuth implements AuthPort {
         if (isStaff) return Promise.resolve(true);
         const c = this.repo.classes.get(classId);
         if (!c || !c.is_published || c.video_status !== "ready") return Promise.resolve(false);
-        return Promise.resolve(c.access_level === "free" || (this.entitlements.get(t.id)?.has(c.id) ?? false));
+        return Promise.resolve(
+          c.access_level === "public" || c.access_level === "free" || (this.entitlements.get(t.id)?.has(c.id) ?? false),
+        );
       },
     };
+  }
+  /** Réplica de can_access_class() para quien no inició sesión: solo las clases públicas. */
+  canAccessAnonymously(classId: string) {
+    const c = this.repo.classes.get(classId);
+    return Promise.resolve(!!c && c.is_published && c.video_status === "ready" && c.access_level === "public");
   }
   requireUser(req: Request) {
     return Promise.resolve(this.user(req));

@@ -86,6 +86,8 @@ export interface AuthedUser {
 
 export interface AuthPort {
   requireUser(req: Request): Promise<AuthedUser>;
+  /** Sin sesión: true solo si la clase es pública (public.can_access_class ejecutada como anon). */
+  canAccessAnonymously(classId: string): Promise<boolean>;
   /** Personal de gestión: admin o developer (el developer es superconjunto). 403 `admin_only` si no. */
   requireStaff(req: Request): Promise<AuthedUser>;
   /** Solo developer (subir videos, cambiar roles). 403 `developer_only` si no. */
