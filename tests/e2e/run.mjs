@@ -597,6 +597,36 @@ await test('clase (sin sesión): pide iniciar sesión; un error de contraseña s
   assert.ok((await videoTime(page)) > 1.5);
 });
 
+await test('clase pública (p. ej. la de bienvenida): se reproduce SIN cuenta y sin guardar progreso; las gratis y restringidas siguen pidiendo sesión', async (page) => {
+  await be.patchClass(IDS.second, { access_level: 'public' });
+  // sin sesión: reproduce directo, sin pantalla de "Inicia sesión"
+  await openClass(page, IDS.second);
+  await page.waitForSelector('.yp-player', { timeout: 15000 });
+  assert.equal(await count(page, '.clase-gate'), 0, 'sin cartel de inicio de sesión');
+  await playAndWait(page);
+  assert.ok((await videoTime(page)) > 1.5);
+  const st = await be.state();
+  assert.ok(st.log.playbackCalls.some((c) => c.classId === IDS.second && c.userId === null), 'el servidor la atendió como visitante');
+  assert.equal(st.log.saves.length, 0, 'sin cuenta no se guarda progreso');
+  // las demás clases siguen pidiendo cuenta
+  for (const id of [IDS.free, IDS.restricted]) {
+    await openClass(page, id);
+    await page.waitForSelector('.clase-gate');
+    assert.match(await text(page, '.clase-gate h2'), /Inicia sesión/);
+  }
+});
+
+await test('clase pública: con cuenta también se ve y se guarda el progreso', async (page) => {
+  await be.patchClass(IDS.second, { access_level: 'public' });
+  await signup('ana@test.dev');
+  await page.goto(S);
+  await loginViaModal(page, 'ana@test.dev');
+  await openClass(page, IDS.second);
+  await page.waitForSelector('.yp-player', { timeout: 15000 });
+  await playAndWait(page);
+  await waitFor(page, async () => (await (await fetch('http://127.0.0.1:4174/__test/state')).json()).log.saves.length >= 1, null, 10000);
+});
+
 await test('reproductor: controles, velocidad y teclado (video progresivo, sin selector de calidad)', async (page) => {
   await signup('ana@test.dev');
   await openClass(page, IDS.free);

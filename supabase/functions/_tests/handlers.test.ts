@@ -278,7 +278,7 @@ Deno.test("delete-class: objeto ya borrado en R2 (404) igual limpia la clase; si
 });
 
 // =============================================================== playback
-function readyClass(access: "free" | "restricted" = "free", extra = {}) {
+function readyClass(access: "free" | "restricted" | "public" = "free", extra = {}) {
   const ctx = makeDeps();
   const key = ctx.r2.newObjectKey(crypto.randomUUID());
   ctx.r2.putObject(key);
@@ -309,6 +309,29 @@ Deno.test("playback: sin sesión 401; con sesión y acceso -> URL firmada + resu
   assert.ok(b.video_url.includes(key));
   assert.ok(b.video_url.includes("sig=play"));
   assert.equal(b.expires_at, 1_800_000_000 + 7200);
+});
+
+Deno.test("playback: clase pública -> sin sesión 200 sin progreso; la gratis, la restringida y la no publicada piden sesión (401)", async () => {
+  const pub = readyClass("public");
+  const h = createPlayback(pub.deps);
+  const r = await h(post({ class_id: pub.c.id }));
+  assert.equal(r.status, 200);
+  const b = await r.json();
+  assert.ok(b.video_url.includes(pub.key));
+  assert.equal(b.resume_seconds, 0);
+  assert.equal(b.completed, false);
+  assert.equal((await h(post({ class_id: pub.c.id }, "user"))).status, 200); // con cuenta también
+
+  for (
+    const extra of [{ access_level: "free" as const }, { access_level: "restricted" as const }, {
+      access_level: "public" as const,
+      is_published: false,
+    }]
+  ) {
+    const x = readyClass("free", extra);
+    assert.equal((await createPlayback(x.deps)(post({ class_id: x.c.id }))).status, 401, JSON.stringify(extra));
+  }
+  assert.equal((await h(post({ class_id: "no-es-uuid" }))).status, 401);
 });
 
 Deno.test("playback: clase restringida -> 403 sin entitlement, 200 con entitlement", async () => {

@@ -2,7 +2,7 @@ import { HttpError } from "./http.ts";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const LEVELS = ["principiante", "intermedio", "avanzado", "todos"] as const;
-export const ACCESS_LEVELS = ["free", "restricted"] as const;
+export const ACCESS_LEVELS = ["free", "restricted", "public"] as const;
 
 export type Level = typeof LEVELS[number];
 export type AccessLevel = typeof ACCESS_LEVELS[number];

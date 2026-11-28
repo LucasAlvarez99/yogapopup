@@ -132,7 +132,7 @@ async function renderMore() {
 
 function mountPlayer(cls, pb) {
   const durationHint = pb.duration_seconds ?? cls.duration_seconds ?? 0;
-  reporter = new ProgressReporter({
+  reporter = !session.isLoggedIn() ? null : new ProgressReporter({ // sin cuenta no hay progreso que guardar
     save: (s) => saveProgress(classId, s),
     saveOnUnload: (s) => saveProgressOnUnload(classId, s),
     initialSeconds: pb.resume_seconds > 0 ? pb.resume_seconds : null,
@@ -207,7 +207,7 @@ async function start() {
   renderInfo(cls, 0);
   renderMore();
 
-  if (!session.isLoggedIn()) {
+  if (!session.isLoggedIn() && cls.access_level !== 'public') { // las clases públicas (p. ej. la bienvenida) se ven sin cuenta
     return $gate({ ico: 'lock', title: 'Inicia sesión para ver esta clase', text: 'Es gratis crear tu cuenta y retomar donde lo dejaste.',
       action: el('button', { type: 'button', class: 'btn btn-brand btn-sm', onclick: () => openAuth({ message: 'Necesitas una cuenta para ver las clases.' }) }, 'Iniciar sesión o crear cuenta') });
   }

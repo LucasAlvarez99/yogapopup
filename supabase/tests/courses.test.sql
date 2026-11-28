@@ -128,9 +128,10 @@ do $$ declare lesson uuid; other uuid; begin
   set local role authenticated;
   assert public.can_access_class(t.crsid('leccion3')), 'el admin ve todo';
   reset role;
-  -- Sin sesión: ni se puede consultar (la función no es ejecutable por anon)
+  -- Sin sesión: se puede consultar (para los videos públicos) pero un curso restringido no se ve
+  perform set_config('request.jwt.claim.sub', '', true);
   set local role anon;
-  perform t.raises(format($q$ select public.can_access_class(%L) $q$, t.crsid('leccion3')), '42501');
+  assert not public.can_access_class(t.crsid('leccion3')), 'sin sesión no se ve un video de curso restringido';
   reset role;
 end $$;
 

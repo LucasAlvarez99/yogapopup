@@ -45,6 +45,12 @@ export function createSupabaseAuth(url: string, anonKey: string): AuthPort {
   }
 
   return {
+    async canAccessAnonymously(classId) {
+      const client = createClient(url, anonKey, { auth: { persistSession: false, autoRefreshToken: false } });
+      const { data: allowed, error } = await client.rpc("can_access_class", { p_class_id: classId });
+      if (error) throw new Error(`rpc can_access_class (anon): ${error.message}`);
+      return allowed === true;
+    },
     async requireUser(req) {
       return (await authenticate(req)).user;
     },
